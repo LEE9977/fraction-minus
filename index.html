@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>分数小英雄 - MathJax数学渲染 | 正规带分数竖式</title>
+    
+    <!-- MathJax 3 核心库 - 渲染真正的数学公式 -->
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" id="MathJax-script" async></script>
+    
+    <style>
+        * {
+            user-select: none;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #cbe9ff 0%, #ffefcf 100%);
+            font-family: 'Comic Neue', 'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI Emoji', cursive, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            position: relative;
+        }
+
+        body::before {
+            content: "🐼🐧🦊🐰🐨";
+            font-size: 70px;
+            position: absolute;
+            bottom: 5px;
+            left: 10px;
+            opacity: 0.2;
+            pointer-events: none;
+            z-index: 0;
+        }
+        body::after {
+            content: "✨⭐🌟☁️";
+            font-size: 55px;
+            position: absolute;
+            top: 8px;
+            right: 15px;
+            opacity: 0.2;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 1300px;
+            height: 100%;
+            max-height: 98vh;
+            background: rgba(255, 252, 240, 0.94);
+            border-radius: 60px 60px 50px 50px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.2), inset 0 1px 6px rgba(255, 250, 200, 0.8);
+            backdrop-filter: blur(3px);
+            border: 4px solid #ffe6aa;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            z-index: 2;
+            padding: 15px 22px 20px 22px;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: nowrap;
+            background: #fff2df;
+            padding: 8px 18px;
+            border-radius: 50px;
+            box-shadow: 0 5px 0 #dbbd82;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .music-btn {
+            background: #ffbc7a;
+            border: none;
+            font-size: 1.2rem;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            box-shadow: 0 4px 0 #b2652c;
+            transition: 0.05s linear;
+        }
+        .music-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b2652c; }
+
+        .page-buttons { display: flex; gap: 12px; }
+        .nav-btn {
+            background: #7daeff;
+            border: none;
+            font-size: 1rem;
+            padding: 6px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 4px 0 #3662b0;
+            white-space: nowrap;
+        }
+        .nav-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #3662b0; }
+
+        .page-indicator {
+            background: #f7d28c;
+            padding: 4px 18px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #4e321a;
+            white-space: nowrap;
+        }
+
+        .questions-area {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin: 10px 0 12px 0;
+            flex-shrink: 0;
+        }
+
+        .question-card {
+            background: #fffdf5;
+            border-radius: 50px;
+            padding: 12px 5px;
+            text-align: center;
+            box-shadow: 0 8px 0 #dbbf7a;
+            cursor: pointer;
+            transition: 0.08s linear;
+            border: 2px solid #ffda9e;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #633c14;
+            font-family: inherit;
+        }
+        .question-card.selected {
+            background: #fff0bb;
+            box-shadow: 0 4px 0 #dbbf7a;
+            transform: translateY(4px);
+            border: 3px solid #ffb347;
+        }
+
+        /* MathJax 渲染样式微调 */
+        .question-card mjx-container {
+            font-size: 1.1rem;
+        }
+        .floating-ball mjx-container {
+            font-size: 0.9rem;
+        }
+
+        .balls-area {
+            background: rgba(236, 215, 147, 0.5);
+            border-radius: 55px;
+            padding: 15px 12px;
+            margin-top: 5px;
+            box-shadow: inset 0 0 0 3px #fff6cf, 0 8px 16px rgba(0, 0, 0, 0.1);
+            flex: 1;
+            min-height: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .particle-balls-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 240px;
+            border-radius: 50px;
+            overflow: hidden;
+        }
+
+        .floating-ball {
+            position: absolute;
+            background: radial-gradient(circle at 35% 30%, #fff3b0, #fec165);
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #2f2010;
+            cursor: pointer;
+            box-shadow: 0 10px 14px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            border: 2px solid #fff3c9;
+            word-break: break-word;
+            padding: 8px;
+            transition: box-shadow 0.1s;
+            will-change: transform;
+            z-index: 5;
+        }
+        .floating-ball:active { transform: scale(0.96); }
+
+        .ball-match-pop {
+            animation: popOffStar 0.45s forwards !important;
+            pointer-events: none;
+        }
+        @keyframes popOffStar {
+            0% { transform: scale(1) translate(var(--tx, 0), var(--ty, 0)); opacity: 1; }
+            30% { transform: scale(1.2) translate(var(--tx, 0), calc(var(--ty, 0) - 20px)); opacity: 0.9; }
+            100% { transform: scale(0) translate(var(--tx, 0), calc(var(--ty, 0) - 50px)); opacity: 0; visibility: hidden;}
+        }
+
+        .ball-error-shake {
+            animation: shakeAndCry 0.45s ease-in-out 0s 2;
+        }
+        @keyframes shakeAndCry {
+            0% { transform: translate(var(--tx, 0), var(--ty, 0)) translateX(0px); background: radial-gradient(circle at 35% 30%, #ffc08a, #ff8a5c);}
+            25% { transform: translate(var(--tx, 0), var(--ty, 0)) translateX(-7px);}
+            50% { transform: translate(var(--tx, 0), var(--ty, 0)) translateX(7px);}
+            100% { transform: translate(var(--tx, 0), var(--ty, 0)) translateX(0px); background: radial-gradient(circle at 35% 30%, #fff0aa, #fec165);}
+        }
+
+        .question-correct-pop {
+            animation: correctGlowBig 0.45s ease-out;
+        }
+        @keyframes correctGlowBig {
+            0% { background: #fff7cf; transform: scale(1); }
+            40% { background: #d4ffb0; transform: scale(1.02); box-shadow: 0 0 12px #f5ff8e; }
+            100% { background: #fffdf5; transform: scale(1); }
+        }
+        .question-error-shake {
+            animation: questionShakeCute 0.4s both;
+        }
+        @keyframes questionShakeCute {
+            0% { transform: translateX(0); background: #fff0e0; }
+            25% { transform: translateX(-5px); background: #ffe0d0; }
+            75% { transform: translateX(5px); background: #ffe0d0; }
+            100% { transform: translateX(0); background: #fffdf5; }
+        }
+        .question-card.matched {
+            opacity: 0.7;
+            background: #cde3cd;
+            cursor: default;
+            text-decoration: line-through;
+            pointer-events: none;
+            box-shadow: 0 4px 0 #99aa7a;
+            transform: translateY(4px);
+        }
+
+        .global-toast-message {
+            position: fixed;
+            top: 38%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fffde7;
+            padding: 14px 28px;
+            border-radius: 70px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            font-family: inherit;
+            text-align: center;
+            white-space: nowrap;
+            z-index: 1000;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.3);
+            border: 4px solid #ffcf4a;
+            animation: toastPopStay 2s forwards;
+            pointer-events: none;
+            backdrop-filter: blur(12px);
+        }
+        .global-toast-correct { background: #d9ffc7; color: #2d6911; border-color: #a5d6a5; }
+        .global-toast-wrong { background: #ffe0db; color: #b13e3e; border-color: #ffab91; }
+        @keyframes toastPopStay {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7);}
+            15% { opacity: 1; transform: translate(-50%, -50%) scale(1.05);}
+            30% { opacity: 1; transform: translate(-50%, -50%) scale(1);}
+            85% { opacity: 1; transform: translate(-50%, -50%) scale(1);}
+            100% { opacity: 0; transform: translate(-50%, -60%) scale(0.9); visibility: hidden;}
+        }
+
+        .feedback {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            background: #fff2dc;
+            display: inline-block;
+            width: auto;
+            padding: 5px 20px;
+            border-radius: 40px;
+            margin-left: auto;
+            margin-right: auto;
+            color: #c46b2b;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 850px) {
+            .floating-ball { width: 85px; height: 85px; font-size: 0.85rem; }
+            .global-toast-message { font-size: 1.3rem; padding: 10px 20px; top: 30%;}
+            .game-container { padding: 12px 16px; }
+        }
+        @media (max-width: 550px) {
+            .floating-ball { width: 75px; height: 75px; font-size: 0.75rem; }
+            .question-card { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="gameApp">
+    <div class="game-header">
+        <button class="music-btn" id="musicToggleBtn">🎵 粒子音韵</button>
+        <div class="page-indicator" id="pageIndicator">✨ 第1/2页 ✨</div>
+        <div class="page-buttons">
+            <button class="nav-btn" id="prevPageBtn" style="display: none;">🐢 上一页</button>
+            <button class="nav-btn" id="nextPageBtn">🐰 下一页</button>
+        </div>
+    </div>
+
+    <div id="questionsContainer" class="questions-area"></div>
+
+    <div class="balls-area">
+        <div id="ballsContainer" class="particle-balls-container"></div>
+    </div>
+    <div id="feedbackMsg" class="feedback">⭐ 点题目 → 再点飘浮粒子球！MathJax正规数学公式 ⭐</div>
+</div>
+
+<script>
+    // ======================= MathJax 渲染辅助函数 =======================
+    // 将普通文本转换为 LaTeX 格式
+    // 输入: "1 1/2" -> 输出: "\(1\frac{1}{2}\)"
+    // 输入: "1/2" -> 输出: "\(\frac{1}{2}\)"
+    // 输入: "2" -> 输出: "2"
+    function toLatex(rawText) {
+        if (!rawText) return rawText;
+        // 处理带分数: 整数 空格 分子/分母
+        let mixedMatch = rawText.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+        if (mixedMatch) {
+            let integer = mixedMatch[1];
+            let numerator = mixedMatch[2];
+            let denominator = mixedMatch[3];
+            return `\\(${integer}\\frac{${numerator}}{${denominator}}\\)`;
+        }
+        // 处理普通分数: 分子/分母
+        let fracMatch = rawText.match(/^(\d+)\/(\d+)$/);
+        if (fracMatch) {
+            let numerator = fracMatch[1];
+            let denominator = fracMatch[2];
+            return `\\(\\frac{${numerator}}{${denominator}}\\)`;
+        }
+        // 处理整数或普通文本（但把里面的分数也转换一下）
+        // 例如 "1/2 + 1/2" 这种表达式
+        let processed = rawText.replace(/(\d+)\/(\d+)/g, '\\frac{$1}{$2}');
+        if (processed !== rawText) {
+            return `\\(${processed}\\)`;
+        }
+        return rawText;
+    }
+
+    // 获取纯文本（用于配对比较）- 从原始值直接比较，不依赖渲染
+    function getPlainTextFromRaw(raw) {
+        return raw;
+    }
+
+    // 等待 MathJax 渲染完成
+    async function renderWithMathJax(element, rawText) {
+        if (!element) return;
+        const latex = toLatex(rawText);
+        // 如果是普通文本（没有LaTeX），直接设置
+        if (!latex.startsWith('\\(') && !latex.includes('\\frac')) {
+            element.innerHTML = latex;
+            return;
+        }
+        element.innerHTML = latex;
+        // 触发 MathJax 渲染
+        if (window.MathJax) {
+            try {
+                await MathJax.typesetPromise([element]);
+            } catch(e) {
+                console.log("MathJax渲染错误:", e);
+                element.innerHTML = rawText; // 降级显示
+            }
+        }
+    }
+
+    // ======================= 用户题库（使用标准写法 "整数 分子/分母"） =======================
+    const USER_QUESTIONS = [
+        { text: "🥧 4/6 - 1/2 = ?", correctAnswer: "1/6", distractors: ["1/5", "2/6"] },
+        { text: "🍰 5/7 - 2/4 = ?", correctAnswer: "3/14", distractors: ["6/14", "5/14"] },
+        { text: "🍕 5/8 - 1/3 = ?", correctAnswer: "7/24", distractors: ["7/21", "8/25"] },
+        { text: "🍩 6/9 - 1/3 = ?", correctAnswer: "1/3", distractors: ["1/4", "1/9"] },
+        { text: "🧁 6/7 - 2/3 = ?", correctAnswer: "4/21", distractors: ["15/21", "6/21"] },
+        { text: "🥨 1 4/7 - 1 - 1/3 = ?", correctAnswer: "5/21", distractors: ["1/4", "1 4/21"] },
+        { text: "🍪 2 6/9 - 1/4 - 1 1/3 = ?", correctAnswer: "1 1/12", distractors: ["2 1/12", "1 4/12"] },
+        { text: "🥯 3 5/6 - 1/2 - 1/4 = ?", correctAnswer: "3 1/12", distractors: ["5 1/12", "2 4/6"] },
+        { text: "🍫 3 4/5 - 2 - 1/2 = ?", correctAnswer: "1 3/10", distractors: ["1 3/5", "1"] },
+        { text: "🍬 2 4/5 - 1 1/2 - 1/2 = ?", correctAnswer: "1 4/5", distractors: ["1 3/7", "3 7/13"] }
+    ];
+    
+    const FULL_QUESTIONS = USER_QUESTIONS;
+    const QUESTIONS_PER_PAGE = 5;
+    let currentPage = 1;
+    let totalPages = 2;
+    let pageQuestionsData = [];
+    let selectedQuestionLocalId = null;
+    let feedbackTimeout = null;
+    let activeAnimations = new Map();
+
+    // 音效
+    let correctAudio = null, wrongAudio = null, bgAudio = null;
+    let musicEnabled = true;
+
+    const questionsDiv = document.getElementById('questionsContainer');
+    const ballsContainerDiv = document.getElementById('ballsContainer');
+    const nextBtn = document.getElementById('nextPageBtn');
+    const prevBtn = document.getElementById('prevPageBtn');
+    const pageIndicatorSpan = document.getElementById('pageIndicator');
+    const musicToggle = document.getElementById('musicToggleBtn');
+    const feedbackEl = document.getElementById('feedbackMsg');
+
+    function playSimpleBeep(freq, dur) {
+        try {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = freq;
+            gain.gain.value = 0.25;
+            osc.start();
+            setTimeout(() => {
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.05);
+                osc.stop();
+                audioCtx.close();
+            }, dur);
+        } catch(e) {}
+    }
+
+    function initSounds() {
+        correctAudio = new Audio(); correctAudio.src = "./correct.mp3"; correctAudio.volume = 0.5;
+        wrongAudio = new Audio(); wrongAudio.src = "./wrong.mp3"; wrongAudio.volume = 0.5;
+        correctAudio.load(); wrongAudio.load();
+    }
+    function playCorrectSound() {
+        if (correctAudio && correctAudio.src && !correctAudio.error) {
+            correctAudio.currentTime = 0;
+            correctAudio.play().catch(() => playSimpleBeep(880, 180));
+        } else playSimpleBeep(880, 180);
+    }
+    function playWrongSound() {
+        if (wrongAudio && wrongAudio.src && !wrongAudio.error) {
+            wrongAudio.currentTime = 0;
+            wrongAudio.play().catch(() => playSimpleBeep(420, 300));
+        } else playSimpleBeep(420, 300);
+    }
+
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function showGlobalDisplayMessage(msg, isCorrect) {
+        const old = document.querySelector('.global-toast-message');
+        if (old) old.remove();
+        const toast = document.createElement('div');
+        toast.className = `global-toast-message ${isCorrect ? 'global-toast-correct' : 'global-toast-wrong'}`;
+        toast.innerHTML = isCorrect ? `🎉 正确！ ${msg} 🎉` : `😭 错误！ ${msg} 😭`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2000);
+    }
+    function showBottomMessage(msg, isErr = false) {
+        if (feedbackTimeout) clearTimeout(feedbackTimeout);
+        feedbackEl.innerHTML = msg;
+        feedbackTimeout = setTimeout(() => feedbackEl.innerHTML = "🎈 点题目，再点飘浮粒子球吧 🎈", 1700);
+    }
+
+    function buildPagesData() {
+        const pagesArray = [];
+        for (let i = 0; i < FULL_QUESTIONS.length; i += QUESTIONS_PER_PAGE) {
+            pagesArray.push(FULL_QUESTIONS.slice(i, i + QUESTIONS_PER_PAGE));
+        }
+        totalPages = pagesArray.length;
+        const detailed = [];
+        for (let pg = 0; pg < pagesArray.length; pg++) {
+            const qGroup = pagesArray[pg];
+            const pageQuestionsList = [];
+            const tempBalls = [];
+            for (let qIdx = 0; qIdx < qGroup.length; qIdx++) {
+                const q = qGroup[qIdx];
+                const correctVal = q.correctAnswer.trim();
+                const allOpts = [correctVal, ...q.distractors.map(d => d.trim())];
+                allOpts.forEach(opt => {
+                    tempBalls.push({
+                        value: opt,
+                        belongsToQuestionId: qIdx,
+                        isCorrectForQuestion: opt === correctVal,
+                        matched: false,
+                        domElement: null,
+                        x: 0, y: 0, vx: 0, vy: 0
+                    });
+                });
+                pageQuestionsList.push({
+                    id: qIdx,
+                    text: q.text,
+                    correctAnswer: correctVal,
+                    matched: false,
+                });
+            }
+            const shuffledBalls = shuffleArray([...tempBalls]);
+            detailed.push({ questions: pageQuestionsList, balls: shuffledBalls.map(b => ({ ...b, matched: false })) });
+        }
+        return detailed;
+    }
+
+    function stopAllAnimations() {
+        for (let [ballDiv, animId] of activeAnimations.entries()) {
+            cancelAnimationFrame(animId);
+        }
+        activeAnimations.clear();
+    }
+
+    async function renderCurrentPage() {
+        if (!pageQuestionsData.length) return;
+        const data = pageQuestionsData[currentPage-1];
+        if (!data) return;
+        stopAllAnimations();
+        
+        // 渲染题目
+        questionsDiv.innerHTML = '';
+        for (let idx = 0; idx < data.questions.length; idx++) {
+            const q = data.questions[idx];
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            if (q.matched) card.classList.add('matched');
+            if (selectedQuestionLocalId === idx && !q.matched) card.classList.add('selected');
+            card.dataset.qid = idx;
+            card.dataset.rawText = q.text;
+            await renderWithMathJax(card, q.text);
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (q.matched) { showBottomMessage("🎉 已完成！", false); return; }
+                selectedQuestionLocalId = idx;
+                renderCurrentPage();
+            });
+            questionsDiv.appendChild(card);
+        }
+        
+        // 渲染球体
+        ballsContainerDiv.innerHTML = '';
+        const unmatchedBalls = data.balls.filter(b => !b.matched);
+        if (unmatchedBalls.length === 0 && data.questions.every(q => q.matched)) {
+            const doneDiv = document.createElement('div');
+            doneDiv.innerText = "✨🎉 本页全对！点下一页 🎉✨";
+            doneDiv.style.position = "absolute";
+            doneDiv.style.top = "50%";
+            doneDiv.style.left = "50%";
+            doneDiv.style.transform = "translate(-50%, -50%)";
+            doneDiv.style.fontSize = "1.3rem";
+            doneDiv.style.background = "#fff2cf";
+            doneDiv.style.padding = "12px 24px";
+            doneDiv.style.borderRadius = "60px";
+            doneDiv.style.whiteSpace = "nowrap";
+            ballsContainerDiv.appendChild(doneDiv);
+        } else {
+            // 先创建所有球体DOM
+            for (const ball of unmatchedBalls) {
+                const ballDiv = document.createElement('div');
+                ballDiv.className = 'floating-ball';
+                ballDiv.dataset.rawValue = ball.value;
+                await renderWithMathJax(ballDiv, ball.value);
+                ball.domElement = ballDiv;
+                ballsContainerDiv.appendChild(ballDiv);
+            }
+            
+            // 延迟一下确保容器尺寸正确，然后启动粒子动画
+            setTimeout(() => {
+                const container = ballsContainerDiv;
+                for (const ball of unmatchedBalls) {
+                    const ballDiv = ball.domElement;
+                    if (!ballDiv || !ballDiv.isConnected) continue;
+                    const rect = container.getBoundingClientRect();
+                    const w = ballDiv.offsetWidth;
+                    const h = ballDiv.offsetHeight;
+                    ball.x = Math.random() * (Math.max(rect.width - w - 20, 50)) + 10;
+                    ball.y = Math.random() * (Math.max(rect.height - h - 20, 50)) + 10;
+                    ballDiv.style.left = ball.x + 'px';
+                    ballDiv.style.top = ball.y + 'px';
+                    ball.vx = (Math.random() - 0.5) * 3.0;
+                    ball.vy = (Math.random() - 0.5) * 3.0;
+                    if (Math.abs(ball.vx) < 0.6) ball.vx += (Math.random() - 0.5)*1.2;
+                    if (Math.abs(ball.vy) < 0.6) ball.vy += (Math.random() - 0.5)*1.2;
+                    
+                    ballDiv.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (ball.matched) { showBottomMessage("⛅ 已被配对", false); return; }
+                        if (selectedQuestionLocalId === null) { showBottomMessage("🐣 先点题目！", false); return; }
+                        const targetQ = data.questions[selectedQuestionLocalId];
+                        if (targetQ.matched) {
+                            showBottomMessage("🧸 题目已完成", false);
+                            selectedQuestionLocalId = null;
+                            renderCurrentPage();
+                            return;
+                        }
+                        const isMatch = (ball.value === targetQ.correctAnswer);
+                        const questionElem = document.querySelector(`.question-card[data-qid='${selectedQuestionLocalId}']`);
+                        if (isMatch) {
+                            targetQ.matched = true;
+                            ball.matched = true;
+                            playCorrectSound();
+                            if (questionElem) {
+                                questionElem.classList.add('question-correct-pop');
+                                setTimeout(() => questionElem.classList.remove('question-correct-pop'), 500);
+                            }
+                            if (activeAnimations.has(ballDiv)) {
+                                cancelAnimationFrame(activeAnimations.get(ballDiv));
+                                activeAnimations.delete(ballDiv);
+                            }
+                            ballDiv.classList.add('ball-match-pop');
+                            ballDiv.style.setProperty('--tx', ball.x + 'px');
+                            ballDiv.style.setProperty('--ty', ball.y + 'px');
+                            setTimeout(() => {
+                                if(ballDiv.parentNode) ballDiv.remove();
+                                selectedQuestionLocalId = null;
+                                renderCurrentPage();
+                            }, 400);
+                            showGlobalDisplayMessage(`${targetQ.text} = ${targetQ.correctAnswer}`, true);
+                            showBottomMessage(`🎉 正确配对！`, false);
+                            const allDone = data.questions.every(q => q.matched);
+                            if (allDone && currentPage === totalPages) {
+                                setTimeout(() => { showBottomMessage("🏆 通关！数学小英雄！", false); showGlobalDisplayMessage("满分通关！", true); }, 500);
+                            } else if (allDone) {
+                                setTimeout(() => showBottomMessage("🎈 本页完美！点下一页", false), 400);
+                            }
+                        } else {
+                            playWrongSound();
+                            if (questionElem) {
+                                questionElem.classList.add('question-error-shake');
+                                setTimeout(() => questionElem.classList.remove('question-error-shake'), 500);
+                            }
+                            ballDiv.classList.add('ball-error-shake');
+                            const originalHTML = ballDiv.innerHTML;
+                            ballDiv.style.transition = "0.1s";
+                            ballDiv.innerHTML = "😢 " + originalHTML;
+                            setTimeout(() => {
+                                if(ballDiv) ballDiv.innerHTML = originalHTML;
+                                ballDiv.classList.remove('ball-error-shake');
+                            }, 550);
+                            showGlobalDisplayMessage(`${targetQ.text} ≠ ${ball.value}`, false);
+                            showBottomMessage(`❌ 配对错误`, true);
+                            selectedQuestionLocalId = null;
+                            renderCurrentPage();
+                        }
+                    });
+                    
+                    function moveParticle() {
+                        if (!ballDiv.isConnected || ball.matched) return;
+                        const parent = ballsContainerDiv;
+                        const parentRect = parent.getBoundingClientRect();
+                        const maxX = parentRect.width - ballDiv.offsetWidth;
+                        const maxY = parentRect.height - ballDiv.offsetHeight;
+                        let nx = ball.x + ball.vx;
+                        let ny = ball.y + ball.vy;
+                        if (nx <= 0) { nx = 0; ball.vx = Math.abs(ball.vx)*0.95 + (Math.random()*0.5); }
+                        if (nx >= maxX) { nx = maxX; ball.vx = -Math.abs(ball.vx)*0.95 - (Math.random()*0.3); }
+                        if (ny <= 0) { ny = 0; ball.vy = Math.abs(ball.vy)*0.95 + (Math.random()*0.5); }
+                        if (ny >= maxY) { ny = maxY; ball.vy = -Math.abs(ball.vy)*0.95 - (Math.random()*0.3); }
+                        if (Math.random() < 0.02) {
+                            ball.vx += (Math.random()-0.5)*0.7;
+                            ball.vy += (Math.random()-0.5)*0.7;
+                            const maxSp=3.8;
+                            ball.vx = Math.min(maxSp, Math.max(-maxSp, ball.vx));
+                            ball.vy = Math.min(maxSp, Math.max(-maxSp, ball.vy));
+                        }
+                        ball.x = nx; ball.y = ny;
+                        ballDiv.style.left = nx + 'px';
+                        ballDiv.style.top = ny + 'px';
+                        requestAnimationFrame(moveParticle);
+                    }
+                    const animId = requestAnimationFrame(moveParticle);
+                    activeAnimations.set(ballDiv, animId);
+                }
+            }, 50);
+        }
+        
+        pageIndicatorSpan.innerHTML = `✨ 第${currentPage}/${totalPages}页 ✨`;
+        prevBtn.style.display = (currentPage === 1) ? 'none' : 'inline-flex';
+        nextBtn.style.display = (currentPage === totalPages) ? 'none' : 'inline-flex';
+    }
+
+    function goToPage(delta) {
+        const newPage = currentPage + delta;
+        if (newPage < 1 || newPage > totalPages) return;
+        currentPage = newPage;
+        selectedQuestionLocalId = null;
+        renderCurrentPage();
+    }
+
+    function initMusic() {
+        bgAudio = new Audio(); bgAudio.loop = true; bgAudio.volume = 0.35;
+        bgAudio.src = "./floating_music.mp3"; bgAudio.load();
+    }
+    function playMusic() { if (bgAudio && musicEnabled && bgAudio.paused) bgAudio.play().catch(e=>{}); }
+    function stopMusic() { if (bgAudio) bgAudio.pause(); }
+    function toggleMusic() {
+        musicEnabled = !musicEnabled;
+        if (musicEnabled) { playMusic(); musicToggle.innerHTML = "🎵 粒子音韵 🎶"; }
+        else { stopMusic(); musicToggle.innerHTML = "🔇 静音粒子"; }
+    }
+
+    function startGame() {
+        pageQuestionsData = buildPagesData();
+        if (!pageQuestionsData.length) return;
+        totalPages = pageQuestionsData.length;
+        currentPage = 1;
+        selectedQuestionLocalId = null;
+        renderCurrentPage();
+        initSounds();
+        initMusic();
+        musicToggle.addEventListener('click', () => { toggleMusic(); if(musicEnabled && bgAudio?.paused) playMusic(); });
+        const enableAudio = () => {
+            if (musicEnabled && bgAudio && bgAudio.paused) playMusic();
+            document.body.removeEventListener('click', enableAudio);
+            document.body.removeEventListener('touchstart', enableAudio);
+        };
+        document.body.addEventListener('click', enableAudio);
+        document.body.addEventListener('touchstart', enableAudio);
+        nextBtn.addEventListener('click', () => goToPage(1));
+        prevBtn.addEventListener('click', () => goToPage(-1));
+    }
+    startGame();
+</script>
+</body>
+</html>
